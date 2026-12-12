@@ -23,7 +23,7 @@ jobs:
       WORKSPACE: Dukkebi.xcworkspace
       MARKETING_VERSION: 1.0.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 비밀값 확인
         env:
