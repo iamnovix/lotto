@@ -1,13 +1,43 @@
-# 로또 6/45 당첨번호 · 예상번호 사이트
+# 두꺼비가 알려주는 로또당첨번호
 
-- `index.html` : 당첨번호 조회 (1회 ~ 최신 회차, 검색·연도별·번호별 출현 횟수)
-- `predict.html` : 다음 회차 예상번호 생성기 + 백테스트
-- `data/lotto.csv` : 전체 당첨번호 (엑셀에서 바로 열림)
-- `data/lotto.js` : 웹페이지가 읽는 데이터 (자동 생성, 직접 고치지 마세요)
-- `scripts/update.ps1` : 동행복권에서 새 회차를 받아 위 두 파일을 갱신
-- `.github/workflows/update.yml` : 매주 토요일 22:30(한국시간) 자동 갱신 후 사이트 배포
+로또 6/45 당첨번호 조회·예상번호·QR 당첨확인 사이트(PWA)입니다. 같은 사이트를 iOS·Android 앱으로도 배포합니다.
+서버 없이 정적 파일과 GitHub Actions만으로 동작합니다.
 
 > 개인이 만든 비공식 분석 사이트입니다. 로또는 무작위 추첨이라 예상번호가 당첨 확률을 높이지 않습니다.
+
+## 파일 구조
+
+### 페이지
+- `index.html` : 메인 — 다음 회차 예상번호 생성기 (설정·번호별 가중치·백테스트)
+- `results.html` : 당첨번호 조회 (1회 ~ 최신 회차, 번호별 출현 횟수, 로또 명당 TOP 5·지역별 명당)
+- `check.html` : QR 당첨확인 (카메라로 용지 QR 스캔 또는 번호 직접 입력, `vendor/jsQR.js` 사용)
+- `saju.html` : 생년월일로 보는 사주 행운번호
+- `privacy.html` : 개인정보처리방침 (앱스토어 심사용)
+- `predict.html` : 옛 주소 호환용 — 메인(`./`)으로 이동만 함
+
+### PWA·앱 연결
+- `manifest.webmanifest`, `sw.js` : 홈 화면 설치·오프라인 지원 (항상 최신 파일 우선, 연결 안 될 때만 캐시 사용)
+- `*.png` : 아이콘·로고·공유 이미지(`og.png`)
+- `.well-known/assetlinks.json` : Android 앱(TWA)과 사이트 도메인 연결
+
+### 데이터 (`data/`)
+- `lotto.csv` : 전체 당첨번호 (엑셀에서 바로 열림)
+- `lotto.js` : 웹페이지가 읽는 당첨번호 데이터 (자동 생성, 직접 고치지 마세요)
+- `stores.js`, `stores_raw.csv`, `stores_meta.txt` : 1등 판매점(명당) 데이터 (자동 생성)
+
+### 스크립트 (`scripts/`)
+- `update.ps1` : 동행복권에서 새 회차를 받아 `lotto.csv`, `lotto.js` 갱신
+- `stores.ps1` : 1등 판매점(명당) 데이터 갱신
+
+### 자동화 (`.github/workflows/`)
+- `update.yml` : 매주 토요일 22:30(한국시간) 데이터 갱신 후 사이트 배포 (실패 시 일요일 09:00 재시도, push 때도 배포)
+- `ios.yml` : (수동 실행) iOS 앱을 빌드해 TestFlight에 업로드
+- `appstore-meta.yml` : (수동 실행) `appstore/` 의 설명·키워드·스크린샷을 App Store Connect에 업로드 (심사 제출은 안 함)
+
+### iOS 앱
+- `ios/ios-project.zip` : iOS 앱 Xcode 프로젝트 (`Dukkebi`, 푸시 알림 포함)
+- `appstore/metadata/` : App Store 스토어 문구 (이름·부제·설명·키워드·URL·카테고리)
+- `fastlane/Deliverfile` : fastlane deliver 설정
 
 ---
 
@@ -20,7 +50,7 @@
    - **Create repository**
 3. 새 저장소 화면에서 **uploading an existing file** 링크를 누릅니다.
 4. 이 폴더(`lotto-site`) **안의 내용 전부**를 선택해 브라우저로 끌어다 놓습니다.
-   (`.github`, `data`, `scripts` 폴더와 `index.html`, `predict.html`, `README.md`)
+   (`.github`, `.well-known`, `data`, `scripts`, `vendor` 등 모든 폴더와 `*.html`, `*.png`, `sw.js`, `manifest.webmanifest`, `README.md`)
    → 아래 **Commit changes** 클릭
 5. 파일 목록에 `.github` 폴더가 보이는지 확인합니다.
    안 보이면: **Add file → Create new file** → 파일 이름 칸에 `.github/workflows/update.yml` 입력 →
@@ -68,3 +98,14 @@
 - **자동 실행이 멈춤**: 저장소에 60일간 활동이 없으면 GitHub가 예약 실행을 끕니다.
   Actions 탭에서 **Enable workflow** 를 누르면 다시 켜집니다.
 - **새 회차가 사이트에 안 보임**: 브라우저 캐시 때문일 수 있습니다. 10분쯤 뒤 새로고침(Ctrl+F5) 해 보세요.
+
+## 5. iOS 앱 배포 (수동)
+
+1. 저장소 **Settings → Secrets and variables → Actions** 에 비밀값 4개를 등록합니다.
+   - `APPLE_TEAM_ID` : 애플 개발자 팀 ID (10자리)
+   - `ASC_KEY_ID` : App Store Connect API 키 ID
+   - `ASC_ISSUER_ID` : App Store Connect API 발급자(Issuer) ID
+   - `ASC_KEY_P8` : 내려받은 `AuthKey_XXXX.p8` 파일 내용 전체
+2. **Actions → iOS 앱 빌드 및 TestFlight 업로드 → Run workflow** : 앱을 빌드해 TestFlight에 올립니다.
+3. 스토어 문구나 스크린샷을 바꾸려면 `appstore/` 폴더를 수정한 뒤
+   **Actions → App Store 스토어 정보 올리기 → Run workflow** 를 실행합니다. 심사 제출은 App Store Connect에서 직접 합니다.
